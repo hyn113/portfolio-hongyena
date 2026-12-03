@@ -60,8 +60,8 @@
 (() => {
   const dialog = document.createElement('dialog');
   dialog.className = 'credential-dialog';
-  dialog.setAttribute('aria-labelledby', 'credential-dialog-title');
-  dialog.innerHTML = '<header class="credential-dialog-header"><h2 class="credential-dialog-title" id="credential-dialog-title"></h2><button type="button" class="credential-dialog-close" autofocus>닫기</button></header><img class="credential-dialog-image" alt=""><p class="credential-dialog-error" hidden>이미지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>';
+  dialog.setAttribute('aria-label', '증빙 이미지');
+  dialog.innerHTML = '<button type="button" class="credential-dialog-close" aria-label="닫기" autofocus><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><img class="credential-dialog-image" alt=""><p class="credential-dialog-error" hidden>이미지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>';
   document.body.append(dialog);
   const image = dialog.querySelector('img');
   const error = dialog.querySelector('.credential-dialog-error');
@@ -73,7 +73,7 @@
     if (!target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     opener = target;
-    dialog.querySelector('h2').textContent = target.dataset.documentTitle;
+    dialog.setAttribute('aria-label', `${target.dataset.documentTitle} 증빙`);
     image.alt = `${target.dataset.documentTitle} 증빙`;
     error.hidden = true;
     image.hidden = false;
