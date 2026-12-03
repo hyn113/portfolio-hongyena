@@ -20,8 +20,13 @@
     preview.style.setProperty("--preview-rotation", `${pointerX > window.innerWidth / 2 ? 3 : -3}deg`);
   }
 
+  image.addEventListener("load", positionPreview);
+  image.addEventListener("error", () => preview.classList.remove("is-visible"));
+  window.addEventListener("scroll", () => { activeTarget = null; preview.classList.remove("is-visible"); }, true);
+  window.addEventListener("resize", positionPreview);
+
   document.addEventListener("pointerover", (event) => {
-    if (event.pointerType === "touch") return;
+    if (event.pointerType === "touch" || document.querySelector(".credential-dialog[open]")) return;
     const target = event.target instanceof Element ? event.target.closest("[data-hover-preview]") : null;
     if (!target || target === activeTarget || (event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) return;
 
@@ -31,6 +36,7 @@
     image.src = target.dataset.hoverPreview;
     image.alt = target.dataset.hoverPreviewAlt || "Project preview";
     preview.classList.toggle("is-wide", target.hasAttribute("data-hover-preview-wide"));
+    preview.classList.toggle("is-document", target.hasAttribute("data-document"));
     positionPreview();
     preview.classList.add("is-visible");
   });
@@ -49,4 +55,36 @@
     activeTarget = null;
     preview.classList.remove("is-visible");
   });
+})();
+
+(() => {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'credential-dialog';
+  dialog.setAttribute('aria-labelledby', 'credential-dialog-title');
+  dialog.innerHTML = '<header class="credential-dialog-header"><h2 class="credential-dialog-title" id="credential-dialog-title"></h2><button type="button" class="credential-dialog-close" autofocus>닫기</button></header><img class="credential-dialog-image" alt=""><p class="credential-dialog-error" hidden>이미지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>';
+  document.body.append(dialog);
+  const image = dialog.querySelector('img');
+  const error = dialog.querySelector('.credential-dialog-error');
+  let previousOverflow = '';
+  let opener;
+  image.addEventListener('error', () => { image.hidden = true; image.style.display = 'none'; error.hidden = false; });
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target.closest('[data-document]') : null;
+    if (!target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    opener = target;
+    dialog.querySelector('h2').textContent = target.dataset.documentTitle;
+    image.alt = `${target.dataset.documentTitle} 증빙`;
+    error.hidden = true;
+    image.hidden = false;
+    image.style.display = '';
+    image.src = target.dataset.document;
+    document.querySelector('.award-hover-preview')?.classList.remove('is-visible');
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+  });
+  dialog.querySelector('button').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } });
+  dialog.addEventListener('close', () => { document.body.style.overflow = previousOverflow; opener?.focus({ preventScroll: true }); });
 })();
